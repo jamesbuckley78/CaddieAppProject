@@ -59,6 +59,11 @@ app:
   # (queue/ClubListRecalculation). Bags entered after it count from the next day's update.
   club-list:
     daily-update-time: "16:00"
+  # GDPR: how long personal data is kept (common/DataRetention, runs nightly at 3:30am). These are
+  # placeholders - the club decides the real periods and puts them in its privacy notice.
+  retention:
+    leaver-months: 12   # then a leaver's name, phone, login and free text are anonymised
+    history-months: 24  # then bags, days worked, absences, issue reports and the audit log are deleted
   # First admin, created on start-up only if the database has no admin yet.
   # They must choose a new password on first login. Override all three in production.
   bootstrap-admin:

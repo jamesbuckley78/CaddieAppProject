@@ -45,7 +45,7 @@ Who gets called next today. Only caddies who checked in today appear, ordered by
 ## Calling a caddie
 **Call** (admin, single or double) -> caddie sees "You're up!" (and gets a push notification) and can tap **On my way** -> admin taps **Sent out** when they turn up -> out on course -> **Back in** (caddie or admin).
 - The bag is recorded (and counts) when they're **sent out**, not when they're called.
-- Singles can only be called for a single; doubles for a double, or a single if the admin chooses (rarely); juniors for either.
+- Singles are called for a single, but on a busy day the admin can give one a double; doubles for a double, or a single if the admin chooses (rarely); juniors for either.
 - **No reply**: it's the admin's call whether to try again or call the next person. The non-replier **keeps their place** ("a missed opportunity", shown as "missed 1" on the board) and is next in line for the following call. No automatic timer.
 - A called caddie can't change their status or check out until the admin sends them out or marks no reply.
 - **Wrong bag type?** The admin taps "Was a double/single" on someone out on course; their bag count changes straight away.
@@ -88,6 +88,7 @@ Who gets called next today. Only caddies who checked in today appear, ordered by
 ## Club list screen and daily total
 - Shown as a table: position, name with one coloured tag (**P** priority, otherwise **S** single, **D** double, **J** junior), bags on each day Mon-Fri, and the week total (weekend included - that's what orders the list). A **Total** row at the bottom shows the whole club's bags each day and for the week.
 - The order, the bag figures and the club-wide total ("120 bags today", a double counts as 2) **all update together at 4pm**, so the numbers always match the order. Before 4pm they show up to yesterday, so on Monday morning the table still shows last week until Monday 4pm. Each update saves a snapshot (`club_list_snapshots`) recording which bags it counted.
+- A bag corrected after 4pm ("Was a double/single", "Double loop") shows its new figure straight away but only moves the caddie at the next 4pm update. The admin normally finishes by 3-4pm, so this is rare.
 - The total is at the top of the club list, not on the caddie's home screen. The home screen shows their club list number on its own (e.g. "73").
 - The admin board keeps a live total for the caddie master.
 

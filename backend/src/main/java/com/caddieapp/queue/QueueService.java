@@ -47,17 +47,15 @@ public class QueueService {
         .thenComparingInt(Candidate::position)
         .thenComparingLong(Candidate::caddieId);
 
-    /** Daily club list: everyone, in their new order. Position 1 is index 0. */
-    public List<Candidate> clubList(Collection<Candidate> allCaddies) {
-        return allCaddies.stream().sorted(ORDER).toList();
-    }
-
     /**
-     * Today's line: the caddies who checked in today, with `bags` including today's bags and
-     * `position` = their club list position. Same rule as the club list, applied live.
+     * Sorts by the rules. The same rule orders both lists:
+     * - the daily club list: everyone, with this week's bags up to the update;
+     * - today's line: the caddies checked in today, with `bags` including today's bags and
+     *   `position` = their club list position.
+     * Position 1 is index 0.
      */
-    public List<Candidate> todaysLine(Collection<Candidate> checkedIn) {
-        return checkedIn.stream().sorted(ORDER).toList();
+    public List<Candidate> ordered(Collection<Candidate> candidates) {
+        return candidates.stream().sorted(ORDER).toList();
     }
 
     /**

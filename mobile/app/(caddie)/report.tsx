@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { reportIssue } from '@/api/issues';
 import { Button } from '@/components/Button';
@@ -11,6 +11,13 @@ import { colors } from '@/components/theme';
 import type { IssueType } from '@/types';
 
 const TYPES = Object.keys(ISSUE_LABEL) as IssueType[];
+
+// Shown in red at the top of this screen. TODO: the club's real numbers.
+const EMERGENCY_NUMBERS = [
+  { label: 'Ambulance', number: '112' },
+  { label: 'Ranger', number: '087 000 0001' },
+  { label: 'Clubhouse', number: '087 000 0002' },
+];
 
 /** Tell the caddie master about a problem. It shows as a banner on their board. */
 export default function ReportScreen() {
@@ -43,6 +50,21 @@ export default function ReportScreen() {
 
   return (
     <Screen title="Report an issue">
+      <View style={styles.emergency} accessibilityRole="alert">
+        <Text style={styles.emergencyTitle}>Medical emergency? Call now - don't report it here.</Text>
+        <View style={styles.emergencyRow}>
+          {EMERGENCY_NUMBERS.map((c) => (
+            // A `tel:` link opens the phone's dialler with the number filled in
+            <Pressable key={c.number} onPress={() => Linking.openURL(`tel:${c.number.replace(/\s/g, '')}`)}
+              accessibilityRole="link" accessibilityLabel={`Call ${c.label}, ${c.number}`}>
+              <Text style={styles.emergencyLine}>
+                {c.label}: <Text style={styles.emergencyNumber}>{c.number}</Text>
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
       {sent && (
         <View style={[styles.card, styles.sentCard]}>
           <Text style={styles.big}>Sent</Text>
@@ -66,7 +88,7 @@ export default function ReportScreen() {
           ))}
           <TextField label="Hole (optional)" value={hole} onChangeText={setHole} keyboardType="number-pad" placeholder="1-18" />
           {!holeOk && <Text style={styles.warn}>Hole must be a number from 1 to 18.</Text>}
-          <TextField label="Details (optional)" value={message} onChangeText={setMessage} placeholder="e.g. 4-ball on 7 very slow" />
+          <TextField label="Details (optional - no names or medical details)" value={message} onChangeText={setMessage} placeholder="e.g. 4-ball on 7 very slow" />
           <ErrorText message={error} />
           <Button label="Send" onPress={send} loading={busy} disabled={!type || !holeOk} />
         </View>
@@ -85,6 +107,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sentCard: { backgroundColor: colors.highlight },
+  emergency: { backgroundColor: colors.danger, borderRadius: 10, padding: 12, gap: 4 },
+  emergencyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
+  // Side by side, wrapping onto a second line on a narrow phone
+  emergencyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
+  emergencyLine: { color: '#ffffff', fontSize: 15, minHeight: 32, textAlignVertical: 'center' },
+  emergencyNumber: { fontWeight: '700', textDecorationLine: 'underline' },
   big: { fontSize: 22, fontWeight: '700', color: colors.text },
   label: { fontSize: 14, fontWeight: '500', color: colors.text },
   muted: { color: colors.muted, fontSize: 14 },

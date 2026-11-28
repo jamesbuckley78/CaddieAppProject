@@ -26,6 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.caddieapp.availability.AttendanceReport;
 import com.caddieapp.caddie.Caddie;
 import com.caddieapp.caddie.CaddieRepository;
+import com.caddieapp.common.DataRetention;
 import com.caddieapp.common.Enums.BagType;
 import com.caddieapp.config.TimeConfig;
 import com.caddieapp.issue.IssueReports;
@@ -45,7 +46,7 @@ import com.caddieapp.loop.Loop;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE) // the real MySQL, not an in-memory DB
 @ImportAutoConfiguration(JdbcTemplateAutoConfiguration.class)
-@Import({BagCounts.class, IssueReports.class, AttendanceReport.class, TimeConfig.class})
+@Import({BagCounts.class, IssueReports.class, AttendanceReport.class, DataRetention.class, TimeConfig.class})
 @EnabledIf("localMysqlIsUp")
 class DatabaseQueriesTest {
 
@@ -70,6 +71,8 @@ class DatabaseQueriesTest {
     IssueReports issues;
     @Autowired
     AttendanceReport attendance;
+    @Autowired
+    DataRetention retention;
 
     /** JUnit asks this before starting: is docker-compose's MySQL running here, and is the test pointed at it? */
     static boolean localMysqlIsUp() {
@@ -158,6 +161,35 @@ class DatabaseQueriesTest {
         assertThat(week.rows()).filteredOn(r -> Set.of(aoife, brian).contains(r.caddieId()))
             .extracting(AttendanceReport.Row::name, AttendanceReport.Row::daysWorked)
             .containsExactly(tuple("Aoife", 2), tuple("Brian", 1));
+    }
+
+    @Test
+    void retentionAnonymisesOldLeaversAndDeletesOldHistory() {
+        // "Now" is 2003, so only this test's 2001 rows are old enough - nothing real qualifies
+        LocalDateTime now = LocalDateTime.of(2003, 6, 1, 3, 30);
+        jdbc.update("UPDATE users u JOIN caddies c ON c.user_id = u.id SET u.active = FALSE, u.left_at = ?, "
+            + "u.password_hash = 'hash' WHERE c.id = ?", MON.atStartOfDay(), brian); // left long ago
+        jdbc.update("UPDATE users u JOIN caddies c ON c.user_id = u.id SET u.active = FALSE WHERE c.id = ?", aoife); // just left
+        jdbc.update("INSERT INTO absences (caddie_id, date, reason) VALUES (?, ?, 'hospital')", brian,
+            LocalDate.of(2003, 7, 1));
+        loop(aoife, WED, BagType.SINGLE, false);
+        jdbc.update("INSERT INTO audit_log (admin_id, action, created_at) VALUES (?, 'TEST', ?)", admin, WED.atStartOfDay());
+
+        retention.run(now);
+
+        assertThat(jdbc.queryForMap("SELECT u.name, u.phone, u.password_hash FROM users u "
+                + "JOIN caddies c ON c.user_id = u.id WHERE c.id = ?", brian))
+            .containsEntry("name", "Former caddie").containsEntry("password_hash", null)
+            .extractingByKey("phone").asString().startsWith("left-");
+        assertThat(jdbc.queryForObject("SELECT reason FROM absences WHERE caddie_id = ?", String.class, brian)).isNull();
+        // Aoife only just left: still named, and now counting from tonight
+        assertThat(jdbc.queryForObject("SELECT u.name FROM users u JOIN caddies c ON c.user_id = u.id WHERE c.id = ?",
+            String.class, aoife)).isEqualTo("Aoife");
+        assertThat(jdbc.queryForObject("SELECT u.left_at FROM users u JOIN caddies c ON c.user_id = u.id WHERE c.id = ?",
+            LocalDateTime.class, aoife)).isEqualTo(now);
+        // 2001 is more than 24 months before "now": deleted
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM loops WHERE caddie_id = ?", Integer.class, aoife)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE admin_id = ?", Integer.class, admin)).isZero();
     }
 
     /** Adds a caddie (and their login) and returns the caddie id MySQL gave it. */

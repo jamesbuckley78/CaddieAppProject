@@ -86,7 +86,7 @@ public class QueueQueryService {
             .filter(QueueEntry::isCheckedIn)
             .collect(Collectors.toMap(e -> e.getCaddie().getId(), Function.identity()));
 
-        List<Candidate> sorted = queueService.todaysLine(checkedIn.values().stream()
+        List<Candidate> sorted = queueService.ordered(checkedIn.values().stream()
             .map(e -> candidate(e.getCaddie(), bags))
             .toList());
         // Waiting caddies (with the admin's manual moves applied) get numbers; out on course don't

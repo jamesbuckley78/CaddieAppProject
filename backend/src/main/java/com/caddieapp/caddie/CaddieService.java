@@ -46,7 +46,7 @@ public class CaddieService {
      * 6-digit setup code (valid for 48 hours), then must choose their own password.
      */
     @Transactional
-    public CaddieWithSetupCode create(CreateCaddieRequest request) {
+    public CaddieWithSetupCode create(long adminId, CreateCaddieRequest request) {
         String phone = PhoneNumbers.normalise(request.phone());
         if (users.existsByPhone(phone)) {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this phone number already exists");
@@ -65,6 +65,7 @@ public class CaddieService {
         Caddie caddie = new Caddie(user, request.grade(), request.priority(), 0);
         placeInGroup(caddie, placement);
         caddie = caddies.save(caddie);
+        audit.record(adminId, "ADD_CADDIE", null, details(caddie));
         return new CaddieWithSetupCode(CaddieResponse.from(caddie), setupCode);
     }
 
@@ -76,9 +77,10 @@ public class CaddieService {
 
     /** Forgotten password: a new setup code. Their old password and every login token stop working. */
     @Transactional
-    public CaddieWithSetupCode resetSetupCode(long caddieId) {
+    public CaddieWithSetupCode resetSetupCode(long adminId, long caddieId) {
         Caddie caddie = find(caddieId);
         String setupCode = setupCodes.issue(caddie.getUser());
+        audit.record(adminId, "RESET_CADDIE_CODE", state("caddie", caddie.getUser().getName()), null);
         return new CaddieWithSetupCode(CaddieResponse.from(caddie), setupCode);
     }
 
