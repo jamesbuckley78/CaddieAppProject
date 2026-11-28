@@ -1,11 +1,12 @@
 # CaddieAppProject
 
 An app to track when caddies are available to work, replacing the golf club's manual caddie list.
-
+I built this for the intention of use within a CV, it could be production ready with more modifications to the
+employers specifications. Possible changes include notifications, deployment to an actual app and changes to the system logic itsef
 ## Where things are
 | Folder | What's in it | Open with |
 |---|---|---|
-| `docs/` | `PLAN.md` (the plan), `RULES.md` (queue rules + open questions), `API.md` (endpoints) | anything |
+| `docs/` | `PLAN.md` (the plan), `RULES.md` (queue rules + open questions), `API.md` (endpoints), `DIAGRAMS.md` (UML diagrams and the database ERD) | anything |
 | `backend/` | Spring Boot API (Java 21, Maven) | IntelliJ |
 | `mobile/` | Expo / React Native app (TypeScript) for caddies and admins | VS Code |
 | `docker-compose.yml` | Local MySQL database | Docker Desktop |
@@ -42,7 +43,6 @@ Database changes go in `backend/src/main/resources/db/migration/` as new `V2__..
 - Setup codes work for 48 hours. Forgot a password, or code expired? Admin taps the caddie on the **Caddies** tab, then **New code**.
 - Five wrong passwords on one phone number locks it for 15 minutes.
 - Admin logins last 12 hours; caddies stay logged in for 90 days.
-
 ## Using it
 - **Caddie - Today:** "I'm here", then Available / Getting food / Will be back / Finished for today. When called: "You're up!" -> **On my way**. After a loop: **Back in**.
 - **Caddie - Club list, Not coming in, History** tabs: the club table, absence requests (24 h notice), and their own loops and days worked.
@@ -67,6 +67,12 @@ Running it again refreshes it for the current week. To remove it:
 Get-Content scripts\demo-data-remove.sql | docker exec -i caddie-mysql mysql -ucaddie -pchange-me caddie
 ```
 Demo caddies can't log in. Never run this against the real club database.
+
+## Data protection (GDPR)
+- **Location** is only compared with the check-in area at "I'm here"; it is never stored.
+- **Retention:** every night at 3:30am `common/DataRetention` anonymises people who left more than `app.retention.leaver-months` ago (name becomes "Former caddie", phone a placeholder, login and free text removed; their bags stay so totals don't change) and deletes bags, days, absences, issue reports and audit entries older than `app.retention.history-months`. The values in `application.yml` (12 and 24 months) are placeholders: the club sets the real ones.
+- **Access requests** (a caddie asks for their data): run `scripts/export-caddie.sql` - instructions are at the top of the file. Check the audit log section before sending, as it matches by name.
+- The absence reason and issue details boxes ask caddies not to include medical details.
 
 ## GPS check-in area
 "I'm here" only works within a circle around the club, set in `backend/src/main/resources/application.yml` under `app.check-in` (not changeable from the app):

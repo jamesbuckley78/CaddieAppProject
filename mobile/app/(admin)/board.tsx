@@ -286,10 +286,10 @@ function RowActions({ entry, kind, busy, act }: Omit<RowProps, 'open' | 'onToggl
     );
   }
 
-  // Waiting: call (bag types this caddie can take - doubles can take a single, but rarely),
-  // or move them in the line
-  const bags: BagType[] =
-    entry.grade === 'SINGLE' ? ['SINGLE'] : entry.grade === 'DOUBLE' ? ['DOUBLE', 'SINGLE'] : kind === 'DOUBLES' ? ['DOUBLE', 'SINGLE'] : ['SINGLE', 'DOUBLE'];
+  // Waiting: call, or move them in the line. Anyone can be called for either bag (a single may get a
+  // double on a busy day); their usual bag comes first as the main button.
+  const usual: BagType = entry.grade === 'DOUBLE' || (entry.grade === 'JUNIOR' && kind === 'DOUBLES') ? 'DOUBLE' : 'SINGLE';
+  const bags: BagType[] = usual === 'DOUBLE' ? ['DOUBLE', 'SINGLE'] : ['SINGLE', 'DOUBLE'];
   return (
     <View style={styles.actionsColumn}>
       <View style={styles.actions}>

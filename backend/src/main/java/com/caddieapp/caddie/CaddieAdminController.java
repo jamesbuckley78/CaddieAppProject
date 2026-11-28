@@ -37,8 +37,8 @@ public class CaddieAdminController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CaddieWithSetupCode create(@Valid @RequestBody CreateCaddieRequest request) {
-        return caddieService.create(request);
+    public CaddieWithSetupCode create(@AuthenticationPrincipal AuthUser admin, @Valid @RequestBody CreateCaddieRequest request) {
+        return caddieService.create(admin.id(), request);
     }
 
     @GetMapping
@@ -47,8 +47,8 @@ public class CaddieAdminController {
     }
 
     @PostMapping("/{id}/reset-code")
-    public CaddieWithSetupCode resetSetupCode(@PathVariable long id) {
-        return caddieService.resetSetupCode(id);
+    public CaddieWithSetupCode resetSetupCode(@AuthenticationPrincipal AuthUser admin, @PathVariable long id) {
+        return caddieService.resetSetupCode(admin.id(), id);
     }
 
     /** Name, phone, grade, priority (promote / demote). */

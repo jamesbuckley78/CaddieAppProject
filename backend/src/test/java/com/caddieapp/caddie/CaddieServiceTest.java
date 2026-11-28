@@ -64,7 +64,7 @@ class CaddieServiceTest {
     void createsCaddieWithSixDigitSetupCodeStoredHashed() {
         saveAssignsIds();
 
-        CaddieWithSetupCode result = service.create(
+        CaddieWithSetupCode result = service.create(99,
             new CreateCaddieRequest("  Sean Murphy ", "087 123 4567", Grade.DOUBLE, true, null));
 
         assertThat(result.setupCode()).matches("\\d{6}");
@@ -73,12 +73,14 @@ class CaddieServiceTest {
         assertThat(result.caddie().grade()).isEqualTo(Grade.DOUBLE);
         assertThat(result.caddie().priority()).isTrue();
         assertThat(result.caddie().passwordSet()).isFalse();
+        verify(audit).record(org.mockito.ArgumentMatchers.eq(99L), org.mockito.ArgumentMatchers.eq("ADD_CADDIE"),
+            org.mockito.ArgumentMatchers.isNull(), any());
     }
 
     @Test
     void setupCodeIsNotStoredInPlainText() {
         saveAssignsIds();
-        CaddieWithSetupCode result = service.create(request("0871234567", Grade.SINGLE, false, null));
+        CaddieWithSetupCode result = service.create(99, request("0871234567", Grade.SINGLE, false, null));
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(users).save(captor.capture());
@@ -104,7 +106,7 @@ class CaddieServiceTest {
         saveAssignsIds();
         List<Caddie> list = listOf120();
 
-        CaddieWithSetupCode result = service.create(request("0871234567", Grade.SINGLE, false, null));
+        CaddieWithSetupCode result = service.create(99, request("0871234567", Grade.SINGLE, false, null));
 
         assertThat(result.caddie().listPosition()).isEqualTo(51);
         assertThat(list.get(50).getListPosition()).isEqualTo(52); // the old 51 moved down one
@@ -116,7 +118,7 @@ class CaddieServiceTest {
         saveAssignsIds();
         List<Caddie> list = listOf120();
 
-        CaddieWithSetupCode result = service.create(
+        CaddieWithSetupCode result = service.create(99,
             request("0871234567", Grade.SINGLE, false, Placement.BOTTOM_OF_GROUP));
 
         assertThat(result.caddie().listPosition()).isEqualTo(113);
@@ -128,7 +130,7 @@ class CaddieServiceTest {
         saveAssignsIds();
         List<Caddie> list = listOf120();
 
-        CaddieWithSetupCode result = service.create(
+        CaddieWithSetupCode result = service.create(99,
             request("0871234567", Grade.JUNIOR, false, Placement.BOTTOM_OF_GROUP));
 
         assertThat(result.caddie().listPosition()).isEqualTo(121);
@@ -141,7 +143,7 @@ class CaddieServiceTest {
         saveAssignsIds();
         listOf120();
 
-        CaddieWithSetupCode result = service.create(request("0871234567", Grade.JUNIOR, false, null));
+        CaddieWithSetupCode result = service.create(99, request("0871234567", Grade.JUNIOR, false, null));
 
         assertThat(result.caddie().listPosition()).isEqualTo(113);
     }
@@ -150,7 +152,7 @@ class CaddieServiceTest {
     void duplicatePhoneIsRejected() {
         when(users.existsByPhone("0871234567")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(request("087-123-4567", Grade.SINGLE, false, null)))
+        assertThatThrownBy(() -> service.create(99, request("087-123-4567", Grade.SINGLE, false, null)))
             .isInstanceOf(ApiException.class)
             .satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
         verify(users, never()).save(any());
@@ -158,7 +160,7 @@ class CaddieServiceTest {
 
     @Test
     void juniorCannotBePriority() {
-        assertThatThrownBy(() -> service.create(request("0871234567", Grade.JUNIOR, true, null)))
+        assertThatThrownBy(() -> service.create(99, request("0871234567", Grade.JUNIOR, true, null)))
             .isInstanceOf(ApiException.class)
             .hasMessageContaining("Juniors");
     }
@@ -173,20 +175,22 @@ class CaddieServiceTest {
 
         int versionBefore = user.getTokenVersion();
 
-        CaddieWithSetupCode result = service.resetSetupCode(20);
+        CaddieWithSetupCode result = service.resetSetupCode(99, 20);
 
         assertThat(user.isMustChangePassword()).isTrue();
         assertThat(encoder.matches(result.setupCode(), user.getPasswordHash())).isTrue();
         assertThat(encoder.matches("old-password", user.getPasswordHash())).isFalse();
         assertThat(user.getTokenVersion()).isEqualTo(versionBefore + 1); // logged out everywhere
         assertThat(user.getSetupCodeExpiresAt()).isEqualTo(LocalDateTime.now(clock).plusHours(48));
+        verify(audit).record(org.mockito.ArgumentMatchers.eq(99L), org.mockito.ArgumentMatchers.eq("RESET_CADDIE_CODE"),
+            any(), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
     void newCaddieSetupCodeExpiresIn48Hours() {
         saveAssignsIds();
 
-        service.create(request("0871234567", Grade.SINGLE, false, null));
+        service.create(99, request("0871234567", Grade.SINGLE, false, null));
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(users).save(saved.capture());

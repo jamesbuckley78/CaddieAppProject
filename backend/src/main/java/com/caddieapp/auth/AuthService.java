@@ -98,13 +98,19 @@ public class AuthService {
     }
 
     /**
-     * Replaces the setup code (or the current password) with a new one. Returns a fresh token,
+     * Replaces the one-time setup code with the user's own password. Returns a fresh token,
      * because the old one still says "must change password".
      */
     @Transactional
     public LoginResponse setPassword(long userId, String newPassword) {
         User user = users.findById(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
+        // No old password is asked for, so only a setup-code login may use this: otherwise anyone at a
+        // logged-in browser (the shared admin PC) could take the account over for good.
+        if (!user.isMustChangePassword()) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                "Your password is already set - ask the caddie master for a new setup code to change it");
+        }
         if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Choose a password different from your setup code");
         }

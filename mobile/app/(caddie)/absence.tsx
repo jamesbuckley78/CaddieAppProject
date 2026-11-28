@@ -79,7 +79,7 @@ export default function AbsenceScreen() {
           ))}
         </View>
         <TextField
-          label="Reason (optional)"
+          label="Reason (optional - please no medical details)"
           value={reason}
           onChangeText={setReason}
           placeholder="e.g. exam, family event"

@@ -21,7 +21,7 @@ Status: **planned** means not built yet. Update this table as endpoints are adde
 |---|---|---|---|---|
 | GET | `/health` | anyone | Check the server is up | built |
 | POST | `/auth/login` | anyone | `{phone, password}` -> `{token, user}`. First login uses the 6-digit setup code (valid 48 h). 5 wrong tries locks the number for 15 min (429) | built |
-| POST | `/auth/set-password` | any logged-in user | `{newPassword}` -> new `{token, user}`. Logs out every other device | built |
+| POST | `/auth/set-password` | logged in with a setup code | `{newPassword}` -> new `{token, user}`. Logs out every other device. 403 once a password is set (forgotten password = admin gives a new code) | built |
 | GET | `/auth/me` | any logged-in user | Current user (the app checks an admin's saved token with this) | built |
 | POST | `/auth/renew` | caddie | A fresh 90-day `{token, user}`; the app calls it on start-up so caddies stay logged in. 403 for admins (their 12 h limit is on purpose) | built |
 | POST | `/auth/push-token` | any logged-in user | `{provider: "EXPO" \| "FCM", token}` - where to send push notifications. The token is taken off anyone else who registered it (a phone passed on) | built |

@@ -1,5 +1,6 @@
 package com.caddieapp.notification;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -8,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -32,7 +34,11 @@ public class NotificationService {
     private final boolean enabled;
 
     public NotificationService(RestClient.Builder builder, @Value("${app.push.enabled}") boolean enabled) {
-        this.http = builder.build();
+        // Without timeouts one hung request to Expo would block the shared thread pool, holding up every later push
+        SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
+        timeouts.setConnectTimeout(Duration.ofSeconds(5));
+        timeouts.setReadTimeout(Duration.ofSeconds(5));
+        this.http = builder.requestFactory(timeouts).build();
         this.enabled = enabled;
     }
 

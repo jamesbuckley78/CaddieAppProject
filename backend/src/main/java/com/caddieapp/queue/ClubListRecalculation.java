@@ -95,7 +95,7 @@ public class ClubListRecalculation implements SchedulingConfigurer, ApplicationR
             Map<Long, Integer> bags = bagCounts.perCaddie(QueueService.weekStart(day), day, maxLoopId);
             Map<Long, Caddie> byId = all.stream().collect(Collectors.toMap(Caddie::getId, Function.identity()));
 
-            List<Candidate> ordered = queueService.clubList(all.stream()
+            List<Candidate> ordered = queueService.ordered(all.stream()
                 .map(c -> new Candidate(c.getId(), c.isPriority(), c.getGrade() == Grade.JUNIOR, bags.getOrDefault(c.getId(), 0),
                     c.getListPosition()))
                 .toList());

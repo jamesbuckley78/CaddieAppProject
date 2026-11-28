@@ -40,7 +40,7 @@ class QueueServiceTest {
 
         @Test
         void priorityCaddiesAlwaysComeFirstEvenWithMoreBags() {
-            var list = queueService.clubList(List.of(
+            var list = queueService.ordered(List.of(
                 c(1, false, 0, 1),
                 c(2, true, 4, 2)));
 
@@ -49,7 +49,7 @@ class QueueServiceTest {
 
         @Test
         void fewestBagsFirstWithinEachGroup() {
-            var list = queueService.clubList(List.of(
+            var list = queueService.ordered(List.of(
                 c(1, true, 2, 1), c(2, true, 0, 2),
                 c(3, false, 3, 3), c(4, false, 1, 4), c(5, false, 0, 5)));
 
@@ -60,7 +60,7 @@ class QueueServiceTest {
         void doubleCountsAsTwoSoItRanksBelowASingle() {
             // bag counts already include the double = 2 rule (BagCounts); a single caddie on 1
             // goes above a caddie who carried one double
-            var list = queueService.clubList(List.of(c(1, false, 2, 1), c(2, false, 1, 2)));
+            var list = queueService.ordered(List.of(c(1, false, 2, 1), c(2, false, 1, 2)));
 
             assertThat(ids(list)).containsExactly(2L, 1L);
         }
@@ -68,7 +68,7 @@ class QueueServiceTest {
         @Test
         void tiesKeepThePreviousOrderNotAlphabetical() {
             // same bags: the previous position decides, whatever the names are
-            var list = queueService.clubList(List.of(c(7, false, 1, 9), c(3, false, 1, 4), c(5, false, 1, 6)));
+            var list = queueService.ordered(List.of(c(7, false, 1, 9), c(3, false, 1, 4), c(5, false, 1, 6)));
 
             assertThat(ids(list)).containsExactly(3L, 5L, 7L);
         }
@@ -76,14 +76,14 @@ class QueueServiceTest {
         @Test
         void caddieWhoStaysHomeKeepsTheirCountAndMovesUpRelativeToWorkers() {
             // Monday: both on 2. Tuesday: A stays home (still 2), B carries 2 more (4).
-            var list = queueService.clubList(List.of(c(1, false, 4, 1), c(2, false, 2, 2)));
+            var list = queueService.ordered(List.of(c(1, false, 4, 1), c(2, false, 2, 2)));
 
             assertThat(ids(list)).containsExactly(2L, 1L);
         }
 
         @Test
         void newWeekWithEveryoneOnZeroKeepsLastWeeksOrder() {
-            var list = queueService.clubList(List.of(c(1, false, 0, 3), c(2, false, 0, 1), c(3, false, 0, 2)));
+            var list = queueService.ordered(List.of(c(1, false, 0, 3), c(2, false, 0, 1), c(3, false, 0, 2)));
 
             assertThat(ids(list)).containsExactly(2L, 3L, 1L);
         }
@@ -131,7 +131,7 @@ class QueueServiceTest {
         @Test
         void someoneWhoJustCarriedABagDropsBelowEveryoneWithFewer() {
             // club list: 1, 2, 3 all on 0. Caddie 1 carries a single today.
-            var line = queueService.todaysLine(List.of(c(1, false, 1, 1), c(2, false, 0, 2), c(3, false, 0, 3)));
+            var line = queueService.ordered(List.of(c(1, false, 1, 1), c(2, false, 0, 2), c(3, false, 0, 3)));
 
             assertThat(ids(line)).containsExactly(2L, 3L, 1L);
         }
@@ -167,7 +167,7 @@ class QueueServiceTest {
 
         @Test
         void lineNumbersSkipCaddiesOutOnCourse() {
-            var line = queueService.todaysLine(List.of(c(1, true, 0, 1), c(2, false, 0, 2), c(3, false, 0, 3)));
+            var line = queueService.ordered(List.of(c(1, true, 0, 1), c(2, false, 0, 2), c(3, false, 0, 3)));
 
             Map<Long, Integer> numbers = queueService.lineNumbers(line, cand -> cand.caddieId() == 2L);
 
@@ -178,14 +178,14 @@ class QueueServiceTest {
         @Test
         void juniorsStayAtTheBottomEvenWithFewerBags() {
             // junior on 0 bags and high on the club list still goes after an adult on 5 bags
-            var line = queueService.todaysLine(List.of(junior(9, 0, 1), c(1, false, 5, 2), c(2, true, 3, 3)));
+            var line = queueService.ordered(List.of(junior(9, 0, 1), c(1, false, 5, 2), c(2, true, 3, 3)));
 
             assertThat(ids(line)).containsExactly(2L, 1L, 9L);
         }
 
         @Test
         void juniorsAreOrderedAmongThemselvesByTheNormalRules() {
-            var line = queueService.todaysLine(List.of(
+            var line = queueService.ordered(List.of(
                 junior(7, 2, 4), junior(8, 0, 6), junior(9, 0, 5), c(1, false, 4, 9)));
 
             assertThat(ids(line)).containsExactly(1L, 9L, 8L, 7L);
@@ -193,7 +193,7 @@ class QueueServiceTest {
 
         @Test
         void juniorsAreNumberedAfterEveryAdult() {
-            var line = queueService.todaysLine(List.of(junior(9, 0, 1), c(1, false, 2, 2), c(2, false, 1, 3)));
+            var line = queueService.ordered(List.of(junior(9, 0, 1), c(1, false, 2, 2), c(2, false, 1, 3)));
 
             assertThat(queueService.lineNumbers(line, cand -> false)).containsEntry(9L, 3);
         }
@@ -205,7 +205,7 @@ class QueueServiceTest {
         @Test
         void juniorsStayGroupedAtTheBottomOfTheClubList() {
             // junior on 0 bags still goes below an adult on 6
-            var list = queueService.clubList(List.of(junior(9, 0, 1), c(1, false, 6, 2), c(2, true, 2, 3)));
+            var list = queueService.ordered(List.of(junior(9, 0, 1), c(1, false, 6, 2), c(2, true, 2, 3)));
 
             assertThat(ids(list)).containsExactly(2L, 1L, 9L);
         }
@@ -213,7 +213,7 @@ class QueueServiceTest {
         @Test
         void juniorsOnlyMoveAroundEachOther() {
             // club list 90-93 are juniors; the one with fewest bags moves to the top of the group
-            var list = queueService.clubList(List.of(
+            var list = queueService.ordered(List.of(
                 c(1, false, 9, 89), junior(90, 3, 90), junior(91, 2, 91), junior(92, 0, 92), junior(93, 2, 93)));
 
             assertThat(ids(list)).containsExactly(1L, 92L, 91L, 93L, 90L);

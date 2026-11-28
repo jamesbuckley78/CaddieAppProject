@@ -152,4 +152,14 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.setPassword(1, "123456")).isInstanceOf(ApiException.class);
     }
+
+    @Test
+    void passwordCannotBeChangedWithoutASetupCode() {
+        User user = savedUser("secret1", false);
+
+        assertThatThrownBy(() -> authService.setPassword(1, "taken-over"))
+            .isInstanceOf(ApiException.class)
+            .satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(encoder.matches("secret1", user.getPasswordHash())).isTrue();
+    }
 }
